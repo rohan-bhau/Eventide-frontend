@@ -34,72 +34,32 @@ export function ConfirmDialog({
     const dialog = dialogRef.current;
     if (!dialog) return;
 
-    if (open && !dialog.open) {
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
   }, [open]);
-
-  // Fallback for browsers without native <dialog closedby="any"> support (e.g. Safari).
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog || "closedBy" in HTMLDialogElement.prototype) return;
-
-    let pressedOutside = false;
-    const isOutside = (event: PointerEvent): boolean => {
-      const rect = dialog.getBoundingClientRect();
-      return (
-        event.clientX < rect.left ||
-        event.clientX > rect.right ||
-        event.clientY < rect.top ||
-        event.clientY > rect.bottom
-      );
-    };
-
-    const handlePointerDown = (event: PointerEvent): void => {
-      pressedOutside = isOutside(event);
-    };
-
-    const handlePointerUp = (event: PointerEvent): void => {
-      if (pressedOutside && isOutside(event) && !isPending) {
-        onCancel();
-      }
-    };
-
-    dialog.addEventListener("pointerdown", handlePointerDown);
-    dialog.addEventListener("pointerup", handlePointerUp);
-    return () => {
-      dialog.removeEventListener("pointerdown", handlePointerDown);
-      dialog.removeEventListener("pointerup", handlePointerUp);
-    };
-  }, [isPending, onCancel]);
 
   return (
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
-      onCancel={(event) => {
-        event.preventDefault();
+      onCancel={(e) => {
+        e.preventDefault();
         if (!isPending) onCancel();
       }}
-      {...({ closedby: isPending ? "none" : "any" } as Record<string, string>)}
+      onClick={(e) => {
+        if (e.target === dialogRef.current && !isPending) onCancel();
+      }}
       className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-border-default bg-surface p-6 text-left shadow-sm"
     >
-      <h1 id={titleId} className="text-lg font-semibold text-ink-primary">
+      <h2 id={titleId} className="text-lg font-semibold text-ink-primary">
         {title}
-      </h1>
+      </h2>
       <p id={descriptionId} className="mt-2 text-sm text-ink-secondary">
         {description}
       </p>
       <div className="mt-6 flex items-center justify-end gap-3">
-        <Button
-          variant="outline"
-          autoFocus
-          disabled={isPending}
-          onClick={onCancel}
-        >
+        <Button variant="outline" autoFocus disabled={isPending} onClick={onCancel}>
           {cancelLabel}
         </Button>
         <Button

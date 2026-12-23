@@ -1,39 +1,37 @@
 "use client";
 
-import { LayoutDashboard, Menu, Ticket, X } from "lucide-react";
+import { LayoutDashboard, LogOut, Menu, Ticket, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { getDashboardPath } from "@/lib/routes";
+import { useLogoutMutation } from "@/store/api/authApi";
 import { useAppSelector } from "@/store/hooks";
 
 export function Navbar(): ReactNode {
   const pathname = usePathname();
+  const router = useRouter();
   const user = useAppSelector((state) => state.auth.user);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const drawerRef = useRef<HTMLDialogElement>(null);
+  const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const dashboardHref = user ? getDashboardPath(user.role) : "/dashboard/attendee";
 
-  useEffect(() => {
-    const dialog = drawerRef.current;
-    if (!dialog) return;
-
-    if (drawerOpen && !dialog.open) {
-      dialog.showModal();
-    } else if (!drawerOpen && dialog.open) {
-      dialog.close();
-    }
-  }, [drawerOpen]);
+  async function handleLogout(): Promise<void> {
+    await logout();
+    setMenuOpen(false);
+    router.push("/");
+  }
 
   return (
-    <header className="no-print sticky top-0 z-30 h-16 border-b border-border-default bg-surface">
-      <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-4 sm:px-6">
+    <header className="no-print sticky top-0 z-30 border-b border-border-default bg-surface">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <div className="flex items-center gap-8">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-base font-bold tracking-tight text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 rounded-md"
+            className="inline-flex items-center gap-2 rounded-md text-base font-bold tracking-tight text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
           >
             <span className="flex h-8 w-8 items-center justify-center rounded-md bg-accent text-white">
               <Ticket className="h-4 w-4" aria-hidden="true" />
@@ -41,11 +39,11 @@ export function Navbar(): ReactNode {
             <span>Eventide</span>
           </Link>
 
-          <nav aria-label="Primary" className="hidden md:flex items-center gap-1">
+          <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
             <Link
               href="/events"
               className={cn(
-                "rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                "rounded-md px-3 py-2 text-sm font-medium transition-colors",
                 pathname.startsWith("/events")
                   ? "bg-accent-soft text-accent"
                   : "text-ink-secondary hover:bg-subtle hover:text-ink-primary"
@@ -56,31 +54,40 @@ export function Navbar(): ReactNode {
           </nav>
         </div>
 
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden items-center gap-3 md:flex">
           {user ? (
             <>
               <Link
                 href={dashboardHref}
-                className="inline-flex h-9 items-center gap-2 rounded-md border border-border-default bg-surface px-3.5 text-sm font-medium text-ink-primary transition-colors hover:border-border-strong hover:bg-subtle/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="inline-flex h-9 items-center gap-2 rounded-md border border-border-default bg-surface px-3.5 text-sm font-medium text-ink-primary hover:bg-subtle/60"
               >
                 <LayoutDashboard className="h-4 w-4 text-accent" aria-hidden="true" />
                 Dashboard
               </Link>
-              <span className="text-sm font-medium text-ink-secondary">
+              <span className="max-w-[140px] truncate text-sm font-medium text-ink-secondary">
                 {user.name}
               </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={isLoggingOut}
+                onClick={() => void handleLogout()}
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                Log out
+              </Button>
             </>
           ) : (
             <>
               <Link
                 href="/login"
-                className="inline-flex h-9 items-center rounded-md px-3.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-subtle hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="inline-flex h-9 items-center rounded-md px-3.5 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink-primary"
               >
                 Log in
               </Link>
               <Link
                 href="/register"
-                className="inline-flex h-9 items-center rounded-md bg-accent px-4 text-sm font-medium text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                className="inline-flex h-9 items-center rounded-md bg-accent px-4 text-sm font-medium text-white hover:bg-accent-hover"
               >
                 Create account
               </Link>
@@ -90,93 +97,81 @@ export function Navbar(): ReactNode {
 
         <button
           type="button"
-          aria-label="Open navigation menu"
-          aria-expanded={drawerOpen}
-          aria-controls="mobile-nav-drawer"
-          onClick={() => setDrawerOpen(true)}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-md text-ink-primary hover:bg-subtle md:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((prev) => !prev)}
+          className="inline-flex h-10 w-10 items-center justify-center rounded-md text-ink-primary hover:bg-subtle md:hidden cursor-pointer"
         >
-          <Menu className="h-5 w-5" aria-hidden="true" />
+          {menuOpen ? (
+            <X className="h-5 w-5" aria-hidden="true" />
+          ) : (
+            <Menu className="h-5 w-5" aria-hidden="true" />
+          )}
         </button>
       </div>
 
-      <dialog
-        id="mobile-nav-drawer"
-        ref={drawerRef}
-        aria-label="Mobile navigation"
-        onCancel={(event) => {
-          event.preventDefault();
-          setDrawerOpen(false);
-        }}
-        onClick={(event) => {
-          if (event.target === drawerRef.current) {
-            setDrawerOpen(false);
-          }
-        }}
-        className="m-0 ml-auto h-full max-h-none w-[min(20rem,85vw)] border-l border-border-default bg-surface p-0"
-      >
-        <div className="flex h-full flex-col">
-          <div className="flex h-16 items-center justify-between border-b border-border-default px-4">
-            <span className="text-base font-bold text-ink-primary">Eventide</span>
-            <button
-              type="button"
-              autoFocus
-              aria-label="Close navigation menu"
-              onClick={() => setDrawerOpen(false)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md text-ink-secondary hover:bg-subtle hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer"
-            >
-              <X className="h-5 w-5" aria-hidden="true" />
-            </button>
-          </div>
-
-          <nav aria-label="Mobile primary" className="flex flex-1 flex-col gap-1 p-4">
+      {menuOpen ? (
+        <nav
+          aria-label="Mobile navigation"
+          className="border-t border-border-default bg-surface px-4 py-4 md:hidden"
+        >
+          <div className="flex flex-col gap-1">
             <Link
               href="/"
-              onClick={() => setDrawerOpen(false)}
-              className="rounded-md px-3 py-2.5 text-sm font-medium text-ink-primary hover:bg-subtle"
+              onClick={() => setMenuOpen(false)}
+              className="rounded-md px-3 py-2 text-sm font-medium text-ink-primary hover:bg-subtle"
             >
               Home
             </Link>
             <Link
               href="/events"
-              onClick={() => setDrawerOpen(false)}
-              className="rounded-md px-3 py-2.5 text-sm font-medium text-ink-primary hover:bg-subtle"
+              onClick={() => setMenuOpen(false)}
+              className="rounded-md px-3 py-2 text-sm font-medium text-ink-primary hover:bg-subtle"
             >
               Browse Events
             </Link>
-
-            <div className="my-3 border-t border-border-default" />
-
+            <div className="my-2 border-t border-border-default" />
             {user ? (
-              <Link
-                href={dashboardHref}
-                onClick={() => setDrawerOpen(false)}
-                className="inline-flex items-center gap-2 rounded-md bg-accent px-3 py-2.5 text-sm font-medium text-white hover:bg-accent-hover"
-              >
-                <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
-                Dashboard ({user.name})
-              </Link>
+              <>
+                <Link
+                  href={dashboardHref}
+                  onClick={() => setMenuOpen(false)}
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-accent text-sm font-medium text-white"
+                >
+                  <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                  Dashboard ({user.name})
+                </Link>
+                <Button
+                  variant="outline"
+                  disabled={isLoggingOut}
+                  onClick={() => void handleLogout()}
+                  className="mt-1 w-full"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  Log out
+                </Button>
+              </>
             ) : (
               <div className="flex flex-col gap-2">
                 <Link
                   href="/login"
-                  onClick={() => setDrawerOpen(false)}
-                  className="inline-flex h-10 items-center justify-center rounded-md border border-border-default text-sm font-medium text-ink-primary hover:bg-subtle"
+                  onClick={() => setMenuOpen(false)}
+                  className="inline-flex h-10 items-center justify-center rounded-md border border-border-default text-sm font-medium text-ink-primary"
                 >
                   Log in
                 </Link>
                 <Link
                   href="/register"
-                  onClick={() => setDrawerOpen(false)}
-                  className="inline-flex h-10 items-center justify-center rounded-md bg-accent text-sm font-medium text-white hover:bg-accent-hover"
+                  onClick={() => setMenuOpen(false)}
+                  className="inline-flex h-10 items-center justify-center rounded-md bg-accent text-sm font-medium text-white"
                 >
                   Create account
                 </Link>
               </div>
             )}
-          </nav>
-        </div>
-      </dialog>
+          </div>
+        </nav>
+      ) : null}
     </header>
   );
 }
