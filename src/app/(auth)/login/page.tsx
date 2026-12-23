@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent, type ReactNode } from "react";
 import { AuthSplitShell } from "@/components/auth/auth-split-shell";
+import { GoogleSignInButton } from "@/components/auth/google-signin-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -75,7 +76,16 @@ function LoginFormContent(): ReactNode {
       title="Sign in to Eventide"
       subtitle="Enter your email and password to access your dashboard and tickets."
     >
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <GoogleSignInButton
+        mode="signin"
+        onSuccess={(user) => {
+          const destination = redirectTarget ?? getDashboardPath(user.role);
+          router.push(destination);
+        }}
+        onError={(message) => setFormError(message)}
+      />
+
+      <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-4">
         {formError ? (
           <div
             role="alert"
