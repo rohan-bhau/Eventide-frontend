@@ -32,11 +32,12 @@ export const authApi = baseApi.injectEndpoints({
         try {
           const { data } = await queryFulfilled;
           dispatch(setUser(data.data.user));
+          dispatch(authApi.util.upsertQueryData("getMe", undefined, data));
         } catch {
           // Handled by caller UI.
         }
       },
-      invalidatesTags: ["Auth"],
+      invalidatesTags: ["Booking", "User", "Stats"],
     }),
     login: builder.mutation<ApiResponse<AuthData>, LoginFormValues>({
       query: (body) => ({
@@ -48,11 +49,12 @@ export const authApi = baseApi.injectEndpoints({
         try {
           const { data } = await queryFulfilled;
           dispatch(setUser(data.data.user));
+          dispatch(authApi.util.upsertQueryData("getMe", undefined, data));
         } catch {
           // Handled by caller UI.
         }
       },
-      invalidatesTags: ["Auth"],
+      invalidatesTags: ["Booking", "User", "Stats"],
     }),
     googleLogin: builder.mutation<ApiResponse<AuthData>, { idToken: string }>({
       query: (body) => ({
@@ -64,11 +66,12 @@ export const authApi = baseApi.injectEndpoints({
         try {
           const { data } = await queryFulfilled;
           dispatch(setUser(data.data.user));
+          dispatch(authApi.util.upsertQueryData("getMe", undefined, data));
         } catch {
           // Handled by caller UI.
         }
       },
-      invalidatesTags: ["Auth"],
+      invalidatesTags: ["Booking", "User", "Stats"],
     }),
     logout: builder.mutation<ApiResponse<null>, void>({
       query: () => ({
