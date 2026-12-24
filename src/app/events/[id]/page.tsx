@@ -1,6 +1,14 @@
 "use client";
 
-import { Calendar, ChevronRight, MapPin, Minus, Plus, Ticket, User } from "lucide-react";
+import {
+  Calendar,
+  ChevronRight,
+  MapPin,
+  Minus,
+  Plus,
+  Ticket,
+  User,
+} from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -9,8 +17,11 @@ import { EmptyState, ErrorState } from "@/components/shared/state-views";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/apiError";
+import { useCreateCheckoutMutation } from "@/store/api/bookingsApi";
 import { useGetEventByIdQuery } from "@/store/api/eventsApi";
 import { useAppSelector } from "@/store/hooks";
 import { EVENT_CATEGORY_LABELS, formatPriceFromCents } from "@/types/event";
@@ -32,12 +43,16 @@ export default function EventDetailPage(): ReactNode {
   const router = useRouter();
   const user = useAppSelector((state) => state.auth.user);
   const [quantity, setQuantity] = useState(1);
+  const [attendeeNote, setAttendeeNote] = useState("");
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   const eventId = params?.id ?? "";
   const { data, isLoading, isError, error, refetch } = useGetEventByIdQuery(
     eventId,
     { skip: !eventId }
   );
+  const [createCheckout, { isLoading: isCreatingCheckout }] =
+    useCreateCheckoutMutation();
 
   const event = data?.data.event;
 
@@ -93,6 +108,42 @@ export default function EventDetailPage(): ReactNode {
   const isSoldOut = event.availableSeats === 0;
   const isPast = new Date(event.endDate).getTime() < Date.now();
   const totalCents = event.ticketPrice * quantity;
+  const isFree = totalCents === 0;
+
+  async function handleCheckout(): Promise<void> {
+    if (!event) return;
+    if (!user) {
+      router.push(
+        `/login?redirect=${encodeURIComponent(`/events/${event.slug}`)}`
+      );
+      return;
+    }
+
+    setCheckoutError(null);
+
+    try {
+      const response = await createCheckout({
+        eventId: event.id,
+        quantity,
+        attendeeNote: attendeeNote.trim() || undefined,
+      }).unwrap();
+
+      if (response.data.isFree) {
+        router.push(`/tickets/${response.data.booking.id}`);
+        return;
+      }
+
+      if (response.data.checkoutUrl) {
+        window.location.assign(response.data.checkoutUrl);
+      } else {
+        setCheckoutError("Stripe checkout URL was not returned.");
+      }
+    } catch (err) {
+      setCheckoutError(
+        getApiErrorMessage(err, "Unable to start checkout. Please try again.")
+      );
+    }
+  }
 
   return (
     <PublicShell>
@@ -231,7 +282,7 @@ export default function EventDetailPage(): ReactNode {
                           variant="outline"
                           size="sm"
                           aria-label="Decrease quantity"
-                          disabled={quantity <= 1}
+                          disabled={quantity <= 1 || isCreatingCheckout}
                           onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                         >
                           <Minus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -243,7 +294,9 @@ export default function EventDetailPage(): ReactNode {
                           variant="outline"
                           size="sm"
                           aria-label="Increase quantity"
-                          disabled={quantity >= maxOrderSeats}
+                          disabled={
+                            quantity >= maxOrderSeats || isCreatingCheckout
+                          }
                           onClick={() =>
                             setQuantity((q) => Math.min(maxOrderSeats, q + 1))
                           }
@@ -251,6 +304,19 @@ export default function EventDetailPage(): ReactNode {
                           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                         </Button>
                       </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="booking-note">
+                        Attendee note (optional)
+                      </Label>
+                      <Input
+                        id="booking-note"
+                        maxLength={250}
+                        value={attendeeNote}
+                        onChange={(e) => setAttendeeNote(e.target.value)}
+                        placeholder="Seating or accessibility note"
+                      />
                     </div>
 
                     <div className="flex items-center justify-between border-t border-border-default pt-3 text-sm">
@@ -262,26 +328,34 @@ export default function EventDetailPage(): ReactNode {
                       </span>
                     </div>
 
-                    {user ? (
-                      <Button size="lg" className="w-full" disabled>
-                        Stripe checkout connects in Slice 4
-                      </Button>
-                    ) : (
-                      <Button
-                        size="lg"
-                        className="w-full"
-                        onClick={() =>
-                          router.push(
-                            `/login?redirect=${encodeURIComponent(`/events/${event.slug}`)}`
-                          )
-                        }
+                    {checkoutError ? (
+                      <div
+                        role="alert"
+                        className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
                       >
-                        Sign in to book seats
-                      </Button>
-                    )}
+                        {checkoutError}
+                      </div>
+                    ) : null}
+
+                    <Button
+                      size="lg"
+                      className="w-full"
+                      disabled={isCreatingCheckout}
+                      onClick={() => void handleCheckout()}
+                    >
+                      {!user
+                        ? "Sign in to book seats"
+                        : isCreatingCheckout
+                          ? "Redirecting..."
+                          : isFree
+                            ? `Reserve ${quantity} Free ${quantity === 1 ? "Seat" : "Seats"}`
+                            : `Pay ${formatPriceFromCents(totalCents)} with Stripe`}
+                    </Button>
 
                     <p className="text-center text-xs text-ink-muted">
-                      Seats are confirmed immediately after payment verification.
+                      {isFree
+                        ? "Free seats are reserved immediately in PostgreSQL."
+                        : "Seats are confirmed immediately after Stripe verifies payment."}
                     </p>
                   </>
                 ) : (
