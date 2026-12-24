@@ -23,6 +23,10 @@ declare global {
   }
 }
 
+// Keep GSI initialized once per browser session and route callbacks to the active mount.
+let isGsiInitialized = false;
+let activeCredentialHandler: ((credential: string | undefined) => void) | null = null;
+
 export interface GoogleSignInButtonProps {
   mode: "signin" | "signup";
   onSuccess: (user: AuthUser) => void;
@@ -35,30 +39,48 @@ export function GoogleSignInButton({
   onError,
 }: GoogleSignInButtonProps): ReactNode {
   const containerRef = useRef<HTMLDivElement>(null);
+  const callbacksRef = useRef({ onSuccess, onError });
+  callbacksRef.current = { onSuccess, onError };
+
   const [googleLogin, { isLoading }] = useGoogleLoginMutation();
+
+  useEffect(() => {
+    activeCredentialHandler = async (credential) => {
+      if (!credential) {
+        callbacksRef.current.onError("Google sign-in failed. Please try again.");
+        return;
+      }
+      try {
+        const result = await googleLogin({ idToken: credential }).unwrap();
+        callbacksRef.current.onSuccess(result.data.user);
+      } catch (err) {
+        callbacksRef.current.onError(
+          getApiErrorMessage(err, "Google sign-in failed.")
+        );
+      }
+    };
+
+    return () => {
+      activeCredentialHandler = null;
+    };
+  }, [googleLogin]);
 
   const renderGoogleButton = useCallback(() => {
     const gsi = window.google?.accounts?.id;
     const container = containerRef.current;
     if (!gsi || !container) return;
 
-    container.innerHTML = "";
-    gsi.initialize({
-      client_id: env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
-      callback: async (response) => {
-        if (!response.credential) {
-          onError("Google sign-in failed. Please try again.");
-          return;
-        }
-        try {
-          const result = await googleLogin({ idToken: response.credential }).unwrap();
-          onSuccess(result.data.user);
-        } catch (err) {
-          onError(getApiErrorMessage(err, "Google sign-in failed."));
-        }
-      },
-    });
+    if (!isGsiInitialized) {
+      gsi.initialize({
+        client_id: env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
+        callback: (response) => {
+          activeCredentialHandler?.(response.credential);
+        },
+      });
+      isGsiInitialized = true;
+    }
 
+    container.innerHTML = "";
     gsi.renderButton(container, {
       theme: "outline",
       size: "large",
@@ -66,7 +88,7 @@ export function GoogleSignInButton({
       text: mode === "signup" ? "signup_with" : "continue_with",
       width: Math.min(container.offsetWidth || 356, 360),
     });
-  }, [googleLogin, mode, onError, onSuccess]);
+  }, [mode]);
 
   useEffect(() => {
     renderGoogleButton();

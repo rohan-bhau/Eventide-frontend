@@ -8,6 +8,7 @@ interface AuthData {
 }
 
 export const authApi = baseApi.injectEndpoints({
+  overrideExisting: true,
   endpoints: (builder) => ({
     getMe: builder.query<ApiResponse<AuthData>, void>({
       query: () => "/auth/me",
