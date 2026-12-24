@@ -8,8 +8,8 @@ Event organizers often rely on spreadsheets and manual payment checks to manage 
 
 ## Live Links & Repositories
 
-- **Live Frontend App:** `https://<your-vercel-app>.vercel.app` *(update after Vercel deploy)*
-- **Live API Server:** `https://<your-render-service>.onrender.com/api/v1/health` *(update after Render deploy)*
+- **Live Frontend App:** https://eventide-frontend.vercel.app
+- **Live API Server:** https://eventide-server.vercel.app (`GET /api/v1/health`: https://eventide-server.vercel.app/api/v1/health)
 - **Frontend Repository:** https://github.com/rohan-bhau/Eventide-frontend
 - **Server Repository:** https://github.com/rohan-bhau/Eventide-server
 
