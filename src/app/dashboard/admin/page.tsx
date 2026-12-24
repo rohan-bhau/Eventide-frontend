@@ -40,13 +40,12 @@ const QUICK_LINKS = [
   },
 ];
 
-export default function AdminDashboardPage(): ReactNode {
+function AdminDashboardContent(): ReactNode {
   const { data, isLoading, isError, error, refetch } = useGetAdminStatsQuery();
 
   const stats = data?.data.stats;
 
   return (
-    <RouteGuard allowedRoles={["ADMIN"]}>
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -145,6 +144,13 @@ export default function AdminDashboardPage(): ReactNode {
           </>
         )}
       </div>
+  );
+}
+
+export default function AdminDashboardPage(): ReactNode {
+  return (
+    <RouteGuard allowedRoles={["ADMIN"]}>
+      <AdminDashboardContent />
     </RouteGuard>
   );
 }

@@ -24,7 +24,7 @@ function formatShortDate(isoDate: string): string {
   }).format(new Date(isoDate));
 }
 
-export default function OrganizerEventsPage(): ReactNode {
+function OrganizerEventsContent(): ReactNode {
   const { data, isLoading, isError, error, refetch } = useGetMyEventsQuery();
   const [deleteEvent, { isLoading: isDeleting }] = useDeleteEventMutation();
 
@@ -47,7 +47,6 @@ export default function OrganizerEventsPage(): ReactNode {
   }
 
   return (
-    <RouteGuard allowedRoles={["ORGANIZER", "ADMIN"]}>
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -206,6 +205,13 @@ export default function OrganizerEventsPage(): ReactNode {
           onConfirm={() => void handleConfirmDelete()}
         />
       </div>
+  );
+}
+
+export default function OrganizerEventsPage(): ReactNode {
+  return (
+    <RouteGuard allowedRoles={["ORGANIZER", "ADMIN"]}>
+      <OrganizerEventsContent />
     </RouteGuard>
   );
 }

@@ -19,7 +19,7 @@ import {
 import { useAppSelector } from "@/store/hooks";
 import type { UserRole } from "@/types/api";
 
-export default function AdminUsersPage(): ReactNode {
+function AdminUsersContent(): ReactNode {
   const currentUser = useAppSelector((state) => state.auth.user);
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -73,7 +73,6 @@ export default function AdminUsersPage(): ReactNode {
   }
 
   return (
-    <RouteGuard allowedRoles={["ADMIN"]}>
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink-primary">
@@ -292,6 +291,13 @@ export default function AdminUsersPage(): ReactNode {
           onConfirm={() => void handleConfirmBlock()}
         />
       </div>
+  );
+}
+
+export default function AdminUsersPage(): ReactNode {
+  return (
+    <RouteGuard allowedRoles={["ADMIN"]}>
+      <AdminUsersContent />
     </RouteGuard>
   );
 }

@@ -13,6 +13,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/apiError";
 import { useGetBookingByIdQuery } from "@/store/api/bookingsApi";
+import { useAppSelector } from "@/store/hooks";
 import { EVENT_CATEGORY_LABELS, formatPriceFromCents } from "@/types/event";
 
 function formatDateTime(isoDate: string): string {
@@ -26,9 +27,14 @@ function formatDateTime(isoDate: string): string {
   }).format(new Date(isoDate));
 }
 
-export default function TicketReceiptPage(): ReactNode {
+function TicketReceiptContent(): ReactNode {
   const params = useParams<{ id: string }>();
   const bookingId = params?.id ?? "";
+  const user = useAppSelector((state) => state.auth.user);
+  const backHref =
+    user?.role === "ADMIN" ? "/dashboard/admin/payments" : "/dashboard/attendee";
+  const backLabel =
+    user?.role === "ADMIN" ? "Back to Payments Ledger" : "Back to My Bookings";
 
   const { data, isLoading, isError, error, refetch } = useGetBookingByIdQuery(
     bookingId,
@@ -38,16 +44,14 @@ export default function TicketReceiptPage(): ReactNode {
   const booking = data?.data.booking;
 
   return (
-    <PublicShell>
-      <RouteGuard>
         <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
           <div className="no-print mb-6 flex items-center justify-between gap-3">
             <Link
-              href="/dashboard/attendee"
+              href={backHref}
               className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-secondary hover:text-ink-primary"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Back to My Bookings
+              {backLabel}
             </Link>
             {booking ? (
               <Button variant="outline" size="sm" onClick={() => window.print()}>
@@ -68,8 +72,8 @@ export default function TicketReceiptPage(): ReactNode {
             <EmptyState
               title="Ticket not found"
               description="This ticket does not exist or you do not have access to view it."
-              actionLabel="Go to My Bookings"
-              actionHref="/dashboard/attendee"
+              actionLabel={backLabel}
+              actionHref={backHref}
             />
           ) : (
             <Card className="overflow-hidden">
@@ -187,6 +191,14 @@ export default function TicketReceiptPage(): ReactNode {
             </Card>
           )}
         </div>
+  );
+}
+
+export default function TicketReceiptPage(): ReactNode {
+  return (
+    <PublicShell>
+      <RouteGuard>
+        <TicketReceiptContent />
       </RouteGuard>
     </PublicShell>
   );

@@ -17,6 +17,7 @@ import {
   useUpdateBookingStatusMutation,
 } from "@/store/api/bookingsApi";
 import { useGetEventByIdQuery } from "@/store/api/eventsApi";
+import { useAppSelector } from "@/store/hooks";
 import type { BookingItem, BookingStatus } from "@/types/booking";
 import { formatPriceFromCents } from "@/types/event";
 
@@ -29,9 +30,16 @@ const STATUS_FILTERS: Array<BookingStatus | "ALL"> = [
   "CANCELLED",
 ];
 
-export default function OrganizerEventBookingsPage(): ReactNode {
+function OrganizerEventBookingsContent(): ReactNode {
   const params = useParams<{ id: string }>();
   const eventId = params?.id ?? "";
+  const user = useAppSelector((state) => state.auth.user);
+  const eventsBackHref =
+    user?.role === "ADMIN"
+      ? "/dashboard/admin/events"
+      : "/dashboard/organizer/events";
+  const eventsBackLabel =
+    user?.role === "ADMIN" ? "Back to All Events" : "Back to My Events";
 
   const [statusFilter, setStatusFilter] = useState<BookingStatus | "ALL">("ALL");
   const [bookingToCancel, setBookingToCancel] = useState<BookingItem | null>(
@@ -69,15 +77,14 @@ export default function OrganizerEventBookingsPage(): ReactNode {
   }
 
   return (
-    <RouteGuard allowedRoles={["ORGANIZER", "ADMIN"]}>
       <div className="space-y-6">
         <div>
           <Link
-            href="/dashboard/organizer/events"
+            href={eventsBackHref}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary hover:text-ink-primary"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            Back to My Events
+            {eventsBackLabel}
           </Link>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink-primary">
             {event ? `${event.title} — Bookings` : "Event Bookings"}
@@ -260,6 +267,13 @@ export default function OrganizerEventBookingsPage(): ReactNode {
           }}
         />
       </div>
+  );
+}
+
+export default function OrganizerEventBookingsPage(): ReactNode {
+  return (
+    <RouteGuard allowedRoles={["ORGANIZER", "ADMIN"]}>
+      <OrganizerEventBookingsContent />
     </RouteGuard>
   );
 }

@@ -15,7 +15,7 @@ import { useGetAdminEventsQuery } from "@/store/api/adminApi";
 import { useDeleteEventMutation } from "@/store/api/eventsApi";
 import { formatPriceFromCents, type EventItem } from "@/types/event";
 
-export default function AdminEventsPage(): ReactNode {
+function AdminEventsContent(): ReactNode {
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -50,7 +50,6 @@ export default function AdminEventsPage(): ReactNode {
   }
 
   return (
-    <RouteGuard allowedRoles={["ADMIN"]}>
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink-primary">
@@ -228,6 +227,13 @@ export default function AdminEventsPage(): ReactNode {
           onConfirm={() => void handleConfirmDelete()}
         />
       </div>
+  );
+}
+
+export default function AdminEventsPage(): ReactNode {
+  return (
+    <RouteGuard allowedRoles={["ADMIN"]}>
+      <AdminEventsContent />
     </RouteGuard>
   );
 }

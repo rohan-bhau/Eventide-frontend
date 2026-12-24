@@ -6,18 +6,23 @@ import { RouteGuard } from "@/components/auth/route-guard";
 import { EventForm } from "@/components/events/event-form";
 import type { CreateEventPayload } from "@/schemas/event.schema";
 import { useCreateEventMutation } from "@/store/api/eventsApi";
+import { useAppSelector } from "@/store/hooks";
 
-export default function NewEventPage(): ReactNode {
+function NewEventContent(): ReactNode {
   const router = useRouter();
+  const user = useAppSelector((state) => state.auth.user);
   const [createEvent, { isLoading }] = useCreateEventMutation();
 
   async function handleCreate(payload: CreateEventPayload): Promise<void> {
     await createEvent(payload).unwrap();
-    router.push("/dashboard/organizer/events");
+    router.push(
+      user?.role === "ADMIN"
+        ? "/dashboard/admin/events"
+        : "/dashboard/organizer/events"
+    );
   }
 
   return (
-    <RouteGuard allowedRoles={["ORGANIZER", "ADMIN"]}>
       <div className="mx-auto max-w-3xl space-y-6">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink-primary">
@@ -35,6 +40,13 @@ export default function NewEventPage(): ReactNode {
           onCancel={() => router.back()}
         />
       </div>
+  );
+}
+
+export default function NewEventPage(): ReactNode {
+  return (
+    <RouteGuard allowedRoles={["ORGANIZER", "ADMIN"]}>
+      <NewEventContent />
     </RouteGuard>
   );
 }

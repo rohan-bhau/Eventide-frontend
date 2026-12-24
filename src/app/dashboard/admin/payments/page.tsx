@@ -24,7 +24,7 @@ function formatShortDate(isoDate: string): string {
   }).format(new Date(isoDate));
 }
 
-export default function AdminPaymentsPage(): ReactNode {
+function AdminPaymentsContent(): ReactNode {
   const [statusFilter, setStatusFilter] = useState<PaymentStatus | "">("");
   const [page, setPage] = useState(1);
 
@@ -37,7 +37,6 @@ export default function AdminPaymentsPage(): ReactNode {
   const meta = data?.meta;
 
   return (
-    <RouteGuard allowedRoles={["ADMIN"]}>
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -207,6 +206,13 @@ export default function AdminPaymentsPage(): ReactNode {
           </>
         )}
       </div>
+  );
+}
+
+export default function AdminPaymentsPage(): ReactNode {
+  return (
+    <RouteGuard allowedRoles={["ADMIN"]}>
+      <AdminPaymentsContent />
     </RouteGuard>
   );
 }

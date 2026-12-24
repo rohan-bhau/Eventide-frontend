@@ -12,6 +12,7 @@ import {
   useGetEventByIdQuery,
   useUpdateEventMutation,
 } from "@/store/api/eventsApi";
+import { useAppSelector } from "@/store/hooks";
 
 function toDateTimeLocalValue(isoDate: string): string {
   const date = new Date(isoDate);
@@ -19,10 +20,15 @@ function toDateTimeLocalValue(isoDate: string): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-export default function EditEventPage(): ReactNode {
+function EditEventContent(): ReactNode {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const eventId = params?.id ?? "";
+  const user = useAppSelector((state) => state.auth.user);
+  const eventsListHref =
+    user?.role === "ADMIN"
+      ? "/dashboard/admin/events"
+      : "/dashboard/organizer/events";
 
   const { data, isLoading, isError, error, refetch } = useGetEventByIdQuery(
     eventId,
@@ -34,11 +40,10 @@ export default function EditEventPage(): ReactNode {
 
   async function handleUpdate(payload: CreateEventPayload): Promise<void> {
     await updateEvent({ id: eventId, body: payload }).unwrap();
-    router.push("/dashboard/organizer/events");
+    router.push(eventsListHref);
   }
 
   return (
-    <RouteGuard allowedRoles={["ORGANIZER", "ADMIN"]}>
       <div className="mx-auto max-w-3xl space-y-6">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink-primary">
@@ -60,8 +65,10 @@ export default function EditEventPage(): ReactNode {
           <EmptyState
             title="Event not found"
             description="This event does not exist or may have been deleted."
-            actionLabel="Back to My Events"
-            actionHref="/dashboard/organizer/events"
+            actionLabel={
+              user?.role === "ADMIN" ? "Back to All Events" : "Back to My Events"
+            }
+            actionHref={eventsListHref}
           />
         ) : (
           <EventForm
@@ -81,10 +88,17 @@ export default function EditEventPage(): ReactNode {
             submitLabel="Save Changes"
             isSubmitting={isSaving}
             onSubmit={handleUpdate}
-            onCancel={() => router.push("/dashboard/organizer/events")}
+            onCancel={() => router.push(eventsListHref)}
           />
         )}
       </div>
+  );
+}
+
+export default function EditEventPage(): ReactNode {
+  return (
+    <RouteGuard allowedRoles={["ORGANIZER", "ADMIN"]}>
+      <EditEventContent />
     </RouteGuard>
   );
 }

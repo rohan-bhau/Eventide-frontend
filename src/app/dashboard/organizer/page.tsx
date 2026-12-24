@@ -18,14 +18,13 @@ import { getApiErrorMessage } from "@/lib/apiError";
 import { useGetOrganizerStatsQuery } from "@/store/api/statsApi";
 import { formatPriceFromCents } from "@/types/event";
 
-export default function OrganizerDashboardPage(): ReactNode {
+function OrganizerDashboardContent(): ReactNode {
   const { data, isLoading, isError, error, refetch } =
     useGetOrganizerStatsQuery();
 
   const stats = data?.data.stats;
 
   return (
-    <RouteGuard allowedRoles={["ORGANIZER", "ADMIN"]}>
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -105,6 +104,13 @@ export default function OrganizerDashboardPage(): ReactNode {
           </>
         )}
       </div>
+  );
+}
+
+export default function OrganizerDashboardPage(): ReactNode {
+  return (
+    <RouteGuard allowedRoles={["ORGANIZER", "ADMIN"]}>
+      <OrganizerDashboardContent />
     </RouteGuard>
   );
 }
