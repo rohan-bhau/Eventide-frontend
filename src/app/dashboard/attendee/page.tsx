@@ -1,9 +1,10 @@
 "use client";
 
-import { Pencil, Ticket, Trash2, XCircle } from "lucide-react";
+import { Calendar, CreditCard, Pencil, Ticket, Trash2, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { RouteGuard } from "@/components/auth/route-guard";
+import { StatCard } from "@/components/dashboard/stat-card";
 import { EmptyState, ErrorState } from "@/components/shared/state-views";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ import {
   useUpdateBookingNoteMutation,
   useUpdateBookingStatusMutation,
 } from "@/store/api/bookingsApi";
+import { useGetAttendeeStatsQuery } from "@/store/api/statsApi";
 import type { BookingItem } from "@/types/booking";
 import { formatPriceFromCents } from "@/types/event";
 
@@ -30,6 +32,9 @@ function formatShortDate(isoDate: string): string {
 
 export default function AttendeeDashboardPage(): ReactNode {
   const { data, isLoading, isError, error, refetch } = useGetMyBookingsQuery();
+  const { data: statsData, isLoading: isStatsLoading } =
+    useGetAttendeeStatsQuery();
+  const attendeeStats = statsData?.data.stats;
   const [updateNote, { isLoading: isSavingNote }] =
     useUpdateBookingNoteMutation();
   const [updateStatus, { isLoading: isUpdatingStatus }] =
@@ -115,6 +120,37 @@ export default function AttendeeDashboardPage(): ReactNode {
           >
             Browse Events
           </Link>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          {isStatsLoading || !attendeeStats ? (
+            <>
+              <Skeleton className="h-28 w-full rounded-lg" />
+              <Skeleton className="h-28 w-full rounded-lg" />
+              <Skeleton className="h-28 w-full rounded-lg" />
+            </>
+          ) : (
+            <>
+              <StatCard
+                label="Total Bookings"
+                value={attendeeStats.totalBookings}
+                subtext={`${attendeeStats.totalSeatsBooked} paid seats reserved`}
+                icon={Ticket}
+              />
+              <StatCard
+                label="Upcoming Events"
+                value={attendeeStats.upcomingEvents}
+                subtext="Active paid & confirmed passes"
+                icon={Calendar}
+              />
+              <StatCard
+                label="Total Spent"
+                value={formatPriceFromCents(attendeeStats.totalSpent)}
+                subtext="Verified via Stripe"
+                icon={CreditCard}
+              />
+            </>
+          )}
         </div>
 
         {actionError ? (
