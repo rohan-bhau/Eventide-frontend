@@ -6,15 +6,13 @@ import {
   Compass,
   CreditCard,
   LayoutDashboard,
-  Menu,
   Ticket,
   Users,
-  X,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { UserAccountMenu } from "@/components/shared/user-account-menu";
 import { cn } from "@/lib/cn";
 import { useAppSelector } from "@/store/hooks";
@@ -29,21 +27,56 @@ interface NavItem {
 
 const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
   ATTENDEE: [
-    { label: "Overview & Bookings", href: "/dashboard/attendee", icon: LayoutDashboard, exact: true },
+    {
+      label: "Overview & Bookings",
+      href: "/dashboard/attendee",
+      icon: LayoutDashboard,
+      exact: true,
+    },
     { label: "Browse Events", href: "/events", icon: Compass },
   ],
   ORGANIZER: [
-    { label: "Overview", href: "/dashboard/organizer", icon: LayoutDashboard, exact: true },
-    { label: "My Events", href: "/dashboard/organizer/events", icon: Calendar, exact: true },
-    { label: "Create Event", href: "/dashboard/organizer/events/new", icon: CalendarPlus, exact: true },
-    { label: "My Bookings", href: "/dashboard/attendee", icon: Ticket, exact: true },
+    {
+      label: "Overview",
+      href: "/dashboard/organizer",
+      icon: LayoutDashboard,
+      exact: true,
+    },
+    {
+      label: "My Events",
+      href: "/dashboard/organizer/events",
+      icon: Calendar,
+      exact: true,
+    },
+    {
+      label: "Create Event",
+      href: "/dashboard/organizer/events/new",
+      icon: CalendarPlus,
+      exact: true,
+    },
+    {
+      label: "My Bookings",
+      href: "/dashboard/attendee",
+      icon: Ticket,
+      exact: true,
+    },
   ],
   ADMIN: [
-    { label: "Overview", href: "/dashboard/admin", icon: LayoutDashboard, exact: true },
+    {
+      label: "Overview",
+      href: "/dashboard/admin",
+      icon: LayoutDashboard,
+      exact: true,
+    },
     { label: "Users", href: "/dashboard/admin/users", icon: Users },
     { label: "All Events", href: "/dashboard/admin/events", icon: Calendar },
     { label: "Payments", href: "/dashboard/admin/payments", icon: CreditCard },
-    { label: "Create Event", href: "/dashboard/organizer/events/new", icon: CalendarPlus, exact: true },
+    {
+      label: "Create Event",
+      href: "/dashboard/organizer/events/new",
+      icon: CalendarPlus,
+      exact: true,
+    },
   ],
 };
 
@@ -54,124 +87,91 @@ export function DashboardShell({
 }>): ReactNode {
   const pathname = usePathname();
   const user = useAppSelector((state) => state.auth.user);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-
   const navItems = user ? ROLE_NAV_ITEMS[user.role] : [];
 
-  const sidebarContent = (
-    <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center justify-between border-b border-border-default px-4">
-        <Link
-          href="/"
-          onClick={() => setSidebarOpen(false)}
-          className="inline-flex items-center gap-2 text-base font-bold tracking-tight text-ink-primary"
-        >
-          <span className="flex h-8 w-8 items-center justify-center rounded-md bg-accent text-white">
-            <Ticket className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <span>Eventide</span>
-        </Link>
-        <button
-          type="button"
-          aria-label="Close sidebar"
-          onClick={() => setSidebarOpen(false)}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-secondary hover:bg-subtle lg:hidden cursor-pointer"
-        >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </div>
-
-      <nav aria-label="Dashboard navigation" className="flex-1 space-y-1 p-3">
-        {navItems.map((item) => {
-          const isActive = item.exact
-            ? pathname === item.href
-            : pathname.startsWith(item.href);
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setSidebarOpen(false)}
-              className={cn(
-                "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                isActive
-                  ? "bg-accent-soft text-accent"
-                  : "text-ink-secondary hover:bg-subtle hover:text-ink-primary"
-              )}
-            >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{item.label}</span>
-            </Link>
-          );
-        })}
-      </nav>
-    </div>
-  );
-
   return (
-    <div className="flex min-h-screen bg-page">
-      <aside className="no-print hidden w-60 shrink-0 border-r border-border-default bg-surface lg:block">
-        {sidebarContent}
-      </aside>
-
-      {sidebarOpen ? (
-        <div className="fixed inset-0 z-40 flex lg:hidden">
-          <aside className="w-64 max-w-[80vw] border-r border-border-default bg-surface shadow-sm">
-            {sidebarContent}
-          </aside>
-          <button
-            type="button"
-            aria-label="Close sidebar overlay"
-            onClick={() => setSidebarOpen(false)}
-            className="flex-1 bg-zinc-950/40"
-          />
-        </div>
-      ) : null}
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="no-print sticky top-0 z-20 flex h-16 items-center justify-between border-b border-border-default bg-surface/95 px-4 backdrop-blur-xs sm:px-6">
+    <div className="flex min-h-screen flex-col bg-page">
+      <header className="no-print sticky top-0 z-30 border-b border-border-default bg-surface">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              aria-label="Open dashboard menu"
-              aria-expanded={sidebarOpen}
-              onClick={() => setSidebarOpen(true)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md text-ink-primary hover:bg-subtle lg:hidden cursor-pointer"
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 rounded-md text-base font-bold tracking-tight text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
             >
-              <Menu className="h-5 w-5" aria-hidden="true" />
-            </button>
+              <span className="flex h-8 w-8 items-center justify-center rounded-md bg-accent text-white">
+                <Ticket className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span>Eventide</span>
+            </Link>
 
             {user ? (
-              <span className="rounded-md border border-border-default bg-subtle px-2.5 py-1 text-xs font-medium capitalize text-ink-secondary">
-                {user.role.toLowerCase()} workspace
-              </span>
+              <>
+                <span className="text-border-strong" aria-hidden="true">
+                  /
+                </span>
+                <span className="rounded-md border border-border-default bg-page px-2.5 py-1 text-xs font-medium capitalize text-ink-secondary">
+                  {user.role.toLowerCase()}
+                </span>
+              </>
             ) : null}
           </div>
 
-          <div className="hidden items-center gap-1 md:flex">
-            <Link
-              href="/"
-              className="rounded-md px-3 py-1.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-subtle hover:text-ink-primary"
+          <div className="flex items-center gap-4">
+            <nav
+              aria-label="Site links"
+              className="hidden items-center gap-1 sm:flex"
             >
-              Home
-            </Link>
-            <Link
-              href="/events"
-              className="rounded-md px-3 py-1.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-subtle hover:text-ink-primary"
-            >
-              Browse Events
-            </Link>
-          </div>
+              <Link
+                href="/"
+                className="rounded-md px-3 py-1.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-subtle hover:text-ink-primary"
+              >
+                Home
+              </Link>
+              <Link
+                href="/events"
+                className="rounded-md px-3 py-1.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-subtle hover:text-ink-primary"
+              >
+                Browse Events
+              </Link>
+            </nav>
 
-          <div className="flex items-center gap-2">
             {user ? <UserAccountMenu user={user} /> : null}
           </div>
-        </header>
+        </div>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-          {children}
-        </main>
-      </div>
+        <div className="border-t border-border-default/80 bg-surface">
+          <nav
+            aria-label="Dashboard sections"
+            className="mx-auto flex max-w-6xl items-center gap-1 overflow-x-auto px-4 sm:px-6"
+          >
+            {navItems.map((item) => {
+              const isActive = item.exact
+                ? pathname === item.href
+                : pathname.startsWith(item.href);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "inline-flex shrink-0 items-center gap-2 border-b-2 px-3.5 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent",
+                    isActive
+                      ? "border-accent text-accent"
+                      : "border-transparent text-ink-secondary hover:border-border-strong hover:text-ink-primary"
+                  )}
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+        {children}
+      </main>
     </div>
   );
 }

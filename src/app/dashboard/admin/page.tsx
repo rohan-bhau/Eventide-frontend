@@ -1,6 +1,13 @@
 "use client";
 
-import { ArrowRight, Calendar, CreditCard, Ticket, Users } from "lucide-react";
+import {
+  ArrowRight,
+  Calendar,
+  CalendarPlus,
+  CreditCard,
+  Ticket,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { RouteGuard } from "@/components/auth/route-guard";
@@ -12,6 +19,27 @@ import { getApiErrorMessage } from "@/lib/apiError";
 import { useGetAdminStatsQuery } from "@/store/api/statsApi";
 import { formatPriceFromCents } from "@/types/event";
 
+const QUICK_LINKS = [
+  {
+    href: "/dashboard/admin/users",
+    icon: Users,
+    title: "Manage Users",
+    description: "Assign roles and block or unblock accounts",
+  },
+  {
+    href: "/dashboard/admin/events",
+    icon: Calendar,
+    title: "All Events",
+    description: "Review, edit, or moderate organizer listings",
+  },
+  {
+    href: "/dashboard/admin/payments",
+    icon: CreditCard,
+    title: "Payments Ledger",
+    description: "Audit verified Stripe transactions and refunds",
+  },
+];
+
 export default function AdminDashboardPage(): ReactNode {
   const { data, isLoading, isError, error, refetch } = useGetAdminStatsQuery();
 
@@ -20,14 +48,23 @@ export default function AdminDashboardPage(): ReactNode {
   return (
     <RouteGuard allowedRoles={["ADMIN"]}>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink-primary">
-            Admin Overview
-          </h1>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Platform-wide accounts, published events, and verified Stripe
-            payments.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-ink-primary">
+              Admin Overview
+            </h1>
+            <p className="mt-1 text-sm text-ink-secondary">
+              Platform-wide accounts, published events, and verified Stripe
+              payments.
+            </p>
+          </div>
+          <Link
+            href="/dashboard/organizer/events/new"
+            className="inline-flex h-10 items-center gap-2 rounded-md bg-accent px-4 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
+          >
+            <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+            Create Event
+          </Link>
         </div>
 
         {isLoading ? (
@@ -81,50 +118,29 @@ export default function AdminDashboardPage(): ReactNode {
             />
 
             <div className="grid gap-4 sm:grid-cols-3">
-              <Link
-                href="/dashboard/admin/users"
-                className="group flex items-center justify-between rounded-lg border border-border-default bg-surface p-4 hover:border-accent"
-              >
-                <div>
-                  <p className="text-sm font-semibold text-ink-primary group-hover:text-accent">
-                    Manage Users
-                  </p>
-                  <p className="text-xs text-ink-secondary">
-                    Change roles & block accounts
-                  </p>
-                </div>
-                <ArrowRight className="h-4 w-4 text-ink-muted group-hover:text-accent" />
-              </Link>
-
-              <Link
-                href="/dashboard/admin/events"
-                className="group flex items-center justify-between rounded-lg border border-border-default bg-surface p-4 hover:border-accent"
-              >
-                <div>
-                  <p className="text-sm font-semibold text-ink-primary group-hover:text-accent">
-                    All Events
-                  </p>
-                  <p className="text-xs text-ink-secondary">
-                    Moderate platform listings
-                  </p>
-                </div>
-                <ArrowRight className="h-4 w-4 text-ink-muted group-hover:text-accent" />
-              </Link>
-
-              <Link
-                href="/dashboard/admin/payments"
-                className="group flex items-center justify-between rounded-lg border border-border-default bg-surface p-4 hover:border-accent"
-              >
-                <div>
-                  <p className="text-sm font-semibold text-ink-primary group-hover:text-accent">
-                    Payments Ledger
-                  </p>
-                  <p className="text-xs text-ink-secondary">
-                    Audit all Stripe transactions
-                  </p>
-                </div>
-                <ArrowRight className="h-4 w-4 text-ink-muted group-hover:text-accent" />
-              </Link>
+              {QUICK_LINKS.map(({ href, icon: Icon, title, description }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="group flex items-center justify-between gap-3 rounded-lg border border-border-default bg-surface p-4 shadow-xs transition-colors hover:border-accent"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-subtle text-ink-secondary transition-colors group-hover:bg-accent-soft group-hover:text-accent">
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <p className="text-sm font-semibold text-ink-primary group-hover:text-accent">
+                        {title}
+                      </p>
+                      <p className="text-xs text-ink-secondary">{description}</p>
+                    </div>
+                  </div>
+                  <ArrowRight
+                    className="h-4 w-4 shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
+                    aria-hidden="true"
+                  />
+                </Link>
+              ))}
             </div>
           </>
         )}
