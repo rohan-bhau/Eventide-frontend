@@ -15,10 +15,19 @@ export interface ListEventsParams {
   limit?: number;
 }
 
+export type UpdateEventPayload = Partial<
+  Omit<CreateEventPayload, "status"> & {
+    status: "DRAFT" | "PUBLISHED" | "CANCELLED";
+  }
+>;
+
 export const eventsApi = baseApi.injectEndpoints({
   overrideExisting: true,
   endpoints: (builder) => ({
-    getEvents: builder.query<ApiResponse<{ events: EventItem[] }>, ListEventsParams | void>({
+    getEvents: builder.query<
+      ApiResponse<{ events: EventItem[] }>,
+      ListEventsParams | void
+    >({
       query: (params) => {
         const searchParams = new URLSearchParams();
         if (params?.q) searchParams.set("q", params.q);
@@ -38,6 +47,10 @@ export const eventsApi = baseApi.injectEndpoints({
       },
       providesTags: ["Event"],
     }),
+    getMyEvents: builder.query<ApiResponse<{ events: EventItem[] }>, void>({
+      query: () => "/events/mine",
+      providesTags: ["Event"],
+    }),
     getEventById: builder.query<ApiResponse<{ event: EventItem }>, string>({
       query: (id) => `/events/${encodeURIComponent(id)}`,
       providesTags: (_result, _error, id) => [{ type: "Event", id }],
@@ -53,11 +66,36 @@ export const eventsApi = baseApi.injectEndpoints({
         };
       },
     }),
-    createEvent: builder.mutation<ApiResponse<{ event: EventItem }>, CreateEventPayload>({
+    createEvent: builder.mutation<
+      ApiResponse<{ event: EventItem }>,
+      CreateEventPayload
+    >({
       query: (body) => ({
         url: "/events",
         method: "POST",
         body,
+      }),
+      invalidatesTags: ["Event", "Stats"],
+    }),
+    updateEvent: builder.mutation<
+      ApiResponse<{ event: EventItem }>,
+      { id: string; body: UpdateEventPayload }
+    >({
+      query: ({ id, body }) => ({
+        url: `/events/${encodeURIComponent(id)}`,
+        method: "PATCH",
+        body,
+      }),
+      invalidatesTags: (_result, _error, { id }) => [
+        "Event",
+        { type: "Event", id },
+        "Stats",
+      ],
+    }),
+    deleteEvent: builder.mutation<ApiResponse<null>, string>({
+      query: (id) => ({
+        url: `/events/${encodeURIComponent(id)}`,
+        method: "DELETE",
       }),
       invalidatesTags: ["Event", "Stats"],
     }),
@@ -66,7 +104,10 @@ export const eventsApi = baseApi.injectEndpoints({
 
 export const {
   useGetEventsQuery,
+  useGetMyEventsQuery,
   useGetEventByIdQuery,
   useUploadEventImageMutation,
   useCreateEventMutation,
+  useUpdateEventMutation,
+  useDeleteEventMutation,
 } = eventsApi;

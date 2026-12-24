@@ -13,7 +13,7 @@ export default function NewEventPage(): ReactNode {
 
   async function handleCreate(payload: CreateEventPayload): Promise<void> {
     await createEvent(payload).unwrap();
-    router.push("/dashboard/organizer");
+    router.push("/dashboard/organizer/events");
   }
 
   return (
